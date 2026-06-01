@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SegmentIQ — Standalone Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0a0b0f;--surface:#111318;--surface2:#181b23;--border:#232633;
+    --text:#e8eaf0;--muted:#6b7280;--accent:#7C6EF5;--accent2:#00D4AA;
+    --font:'Syne',sans-serif;--mono:'JetBrains Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(124,110,245,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(124,110,245,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  header{position:sticky;top:0;z-index:100;background:rgba(10,11,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;}
+  .logo{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;}.logo span{color:var(--accent);}
+  .badge{font-family:var(--mono);font-size:.7rem;background:rgba(124,110,245,.15);color:var(--accent);padding:.25rem .6rem;border-radius:4px;border:1px solid rgba(124,110,245,.3);}
+  .demo-tag{background:rgba(0,212,170,.15);color:var(--accent2);font-family:var(--mono);font-size:.7rem;padding:.25rem .6rem;border-radius:4px;border:1px solid rgba(0,212,170,.3);}
+  main{position:relative;z-index:1;padding:2rem;max-width:1600px;margin:0 auto;}
+  .hero{margin-bottom:2.5rem;}
+  .hero h1{font-size:clamp(2rem,4vw,3.2rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;}
+  .hero h1 em{font-style:normal;color:var(--accent);}
+  .hero p{color:var(--muted);margin-top:.6rem;font-size:.95rem;}
+  .demo-banner{background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.2);border-radius:10px;padding:.8rem 1.2rem;margin-bottom:1.5rem;font-size:.82rem;color:var(--accent2);font-family:var(--mono);}
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:2rem;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem 1.5rem;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+  .stat-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .stat-label{font-size:.72rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem;}
+  .stat-value{font-size:2rem;font-weight:800;letter-spacing:-.04em;}
+  .stat-sub{font-size:.75rem;color:var(--muted);margin-top:.2rem;}
+  .sec-title{font-size:.7rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;}
+  .sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+  .seg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:2rem;}
+  .seg-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.25rem;transition:all .2s;position:relative;overflow:hidden;}
+  .seg-card:hover{transform:translateY(-3px);}
+  .seg-card .bar{position:absolute;left:0;top:0;width:3px;height:100%;border-radius:3px 0 0 3px;}
+  .seg-card .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;}
+  .seg-icon{font-size:1.6rem;}.seg-pct{font-family:var(--mono);font-size:.8rem;color:var(--muted);}
+  .seg-name{font-size:1rem;font-weight:700;margin-bottom:.3rem;}
+  .seg-count{font-size:.8rem;color:var(--muted);font-family:var(--mono);}
+  .seg-metrics{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.8rem;}
+  .metric-pill{background:var(--surface2);border-radius:6px;padding:.3rem .6rem;font-size:.72rem;}
+  .metric-pill span{color:var(--muted);display:block;font-size:.65rem;font-family:var(--mono);}
+  .progress-bar{height:3px;background:var(--surface2);border-radius:2px;margin-top:.8rem;}
+  .progress-fill{height:100%;border-radius:2px;}
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;}
+  @media(max-width:900px){.charts-grid{grid-template-columns:1fr;}}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;}
+  .chart-card h3{font-size:.85rem;font-weight:600;margin-bottom:1rem;}
+  .chart-wrap{position:relative;height:280px;}
+  .feature-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+  .feature-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.5rem 1rem;text-align:left;border-bottom:1px solid var(--border);}
+  .feature-table td{padding:.6rem 1rem;border-bottom:1px solid rgba(35,38,51,.6);}
+  .feature-table tr:hover td{background:var(--surface2);}
+  .feat-bar{height:6px;border-radius:3px;margin-top:4px;}
+  .predictor{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:2rem;}
+  .predictor h3{font-size:.85rem;font-weight:600;margin-bottom:1.2rem;}
+  .pred-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;}
+  .input-group{display:flex;flex-direction:column;gap:.4rem;}
+  .input-group label{font-size:.7rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .input-group input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:var(--border);outline:none;}
+  .input-group input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;}
+  .range-val{font-family:var(--mono);font-size:.8rem;color:var(--accent);}
+  .pred-btn{background:var(--accent);color:#fff;border:none;padding:.75rem 2rem;border-radius:8px;font-family:var(--font);font-weight:700;font-size:.9rem;cursor:pointer;transition:opacity .2s;}
+  .pred-btn:hover{opacity:.85;}
+  .pred-result{display:none;margin-top:1.2rem;background:var(--surface2);border-radius:10px;padding:1rem 1.5rem;border-left:3px solid var(--accent2);}
+  .pred-result.show{display:flex;align-items:center;gap:1rem;}
+  .pred-seg-icon{font-size:2.5rem;}
+  .pred-seg-name{font-size:1.2rem;font-weight:700;}
+  .pred-seg-info{font-size:.8rem;color:var(--muted);margin-top:.2rem;font-family:var(--mono);}
+  footer{text-align:center;padding:2rem;color:var(--muted);font-size:.75rem;font-family:var(--mono);border-top:1px solid var(--border);margin-top:2rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Segment<span>IQ</span></div>
+  <div class="badge">K-Means · PCA · scikit-learn</div>
+  <div class="demo-tag">⚡ Standalone Demo</div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Customer <em>Intelligence</em><br>& Segmentation</h1>
+    <p>Behavior-driven clustering powered by machine learning. Discover patterns, act on insights.</p>
+  </div>
+
+  <div class="demo-banner">
+    ⚡ Demo Mode — Running with synthetic data. Connect the Python backend (app.py) for live ML clustering.
+  </div>
+
+  <div class="sec-title">Overview</div>
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="sec-title">Identified Segments</div>
+  <div class="seg-grid" id="segGrid"></div>
+
+  <div class="sec-title">Visual Analysis</div>
+  <div class="charts-grid">
+    <div class="chart-card"><h3>🔵 PCA Scatter — Cluster Map</h3><div class="chart-wrap"><canvas id="scatterCanvas"></canvas></div></div>
+    <div class="chart-card"><h3>🕸️ Feature Radar by Segment</h3><div class="chart-wrap"><canvas id="radarCanvas"></canvas></div></div>
+    <div class="chart-card"><h3>📊 Spend Distribution</h3><div class="chart-wrap"><canvas id="spendCanvas"></canvas></div></div>
+    <div class="chart-card"><h3>🥧 Segment Share</h3><div class="chart-wrap"><canvas id="pieCanvas"></canvas></div></div>
+  </div>
+
+  <div class="sec-title">Segment Feature Averages</div>
+  <div class="chart-card" style="margin-bottom:2rem;overflow-x:auto;">
+    <table class="feature-table">
+      <thead><tr><th>Segment</th><th>Age</th><th>Income</th><th>Total Spend</th><th>Frequency</th><th>Recency</th><th>Loyalty</th></tr></thead>
+      <tbody id="featureTbody"></tbody>
+    </table>
+  </div>
+
+  <div class="sec-title">Predict Customer Segment</div>
+  <div class="predictor">
+    <h3>🎯 Enter Customer Details — Instant Local Prediction</h3>
+    <div class="pred-grid" id="predGrid"></div>
+    <button class="pred-btn" onclick="predict()">Predict Segment →</button>
+    <div class="pred-result" id="predResult">
+      <div class="pred-seg-icon" id="predIcon"></div>
+      <div><div class="pred-seg-name" id="predName"></div><div class="pred-seg-info" id="predInfo"></div></div>
+    </div>
+  </div>
+</main>
+
+<footer>SegmentIQ · Built with Python / scikit-learn · KMeans Clustering · PCA · Open standalone.html for no-backend demo</footer>
+
+<script>
+// ── MOCK DATA ──
+const SEGMENTS = [
+  {id:0, name:"High-Value Loyalists", icon:"👑", color:"#6EE7B7", count:80,  pct:16, avg_spend:1400, avg_income:115000, avg_age:42, avg_frequency:15, avg_recency:8,  avg_loyalty:8.4},
+  {id:1, name:"Young Explorers",      icon:"🚀", color:"#93C5FD", count:120, pct:24, avg_spend:250,  avg_income:35000,  avg_age:24, avg_frequency:5,  avg_recency:17, avg_loyalty:5.2},
+  {id:2, name:"Budget Shoppers",      icon:"🛒", color:"#FCD34D", count:150, pct:30, avg_spend:125,  avg_income:35000,  avg_age:41, avg_frequency:4,  avg_recency:35, avg_loyalty:4.1},
+  {id:3, name:"Occasional Buyers",    icon:"🛍️", color:"#F9A8D4", count:100, pct:20, avg_spend:400,  avg_income:70000,  avg_age:52, avg_frequency:2,  avg_recency:60, avg_loyalty:6.0},
+  {id:4, name:"At-Risk Customers",    icon:"⚠️", color:"#FCA5A5", count:50,  pct:10, avg_spend:500,  avg_income:60000,  avg_age:45, avg_frequency:2,  avg_recency:120, avg_loyalty:3.5},
+];
+const TOTAL = SEGMENTS.reduce((s,g) => s+g.count, 0);
+
+// ── STATS ──
+const avgSpend = Math.round(SEGMENTS.reduce((s,g)=>s+g.avg_spend*g.count,0)/TOTAL);
+document.getElementById("statsRow").innerHTML = [
+  {l:"Total Customers", v:TOTAL.toLocaleString(), s:"Analyzed"},
+  {l:"Segments Found",  v:5,    s:"K-Means clusters"},
+  {l:"Avg Total Spend", v:"$"+avgSpend, s:"Per customer"},
+  {l:"Top Segment",     v:"Budget", s:"30% of base"},
+].map(c=>`<div class="stat-card"><div class="stat-label">${c.l}</div><div class="stat-value">${c.v}</div><div class="stat-sub">${c.s}</div></div>`).join("");
+
+// ── SEG CARDS ──
+document.getElementById("segGrid").innerHTML = SEGMENTS.map(s=>`
+  <div class="seg-card" style="border-color:${s.color}22;">
+    <div class="bar" style="background:${s.color}"></div>
+    <div class="top"><div class="seg-icon">${s.icon}</div><div class="seg-pct">${s.pct}%</div></div>
+    <div class="seg-name">${s.name}</div>
+    <div class="seg-count">${s.count.toLocaleString()} customers</div>
+    <div class="seg-metrics">
+      <div class="metric-pill">$${s.avg_spend.toLocaleString()} <span>avg spend</span></div>
+      <div class="metric-pill">${s.avg_frequency}× <span>frequency</span></div>
+      <div class="metric-pill">${s.avg_age}y <span>avg age</span></div>
+      <div class="metric-pill">★ ${s.avg_loyalty} <span>loyalty</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${s.pct}%;background:${s.color};"></div></div>
+  </div>`).join("");
+
+// ── SCATTER (mock PCA) ──
+function rnd(n,a,b){const r=[];for(let i=0;i<n;i++) r.push({x:+(a+(b-a)*Math.random()).toFixed(2),y:+(a+(b-a)*Math.random()).toFixed(2)});return r;}
+const scatterData = [
+  {label:"👑 High-Value",  color:"#6EE7B7", pts:rnd(50, 1.5, 3.5, 0.5, 2.5)},
+  {label:"🚀 Young",       color:"#93C5FD", pts:rnd(60,-2,-0.5,-1.5,0.5)},
+  {label:"🛒 Budget",      color:"#FCD34D", pts:rnd(60,-1.5,0.5,-3,-1)},
+  {label:"🛍️ Occasional",  color:"#F9A8D4", pts:rnd(50, 0, 2,-2.5,-0.5)},
+  {label:"⚠️ At-Risk",     color:"#FCA5A5", pts:rnd(40,-0.5,1.5,0.5,2.5)},
+];
+// Fix: generate proper scatter data
+const sd2 = [
+  {label:"👑 High-Value",  color:"#6EE7B7", data:Array.from({length:50},()=>({x:+(2+Math.random()).toFixed(2),y:+(1+Math.random()).toFixed(2)}))},
+  {label:"🚀 Young",       color:"#93C5FD", data:Array.from({length:60},()=>({x:+(-2+Math.random()).toFixed(2),y:+(-1+Math.random()).toFixed(2)}))},
+  {label:"🛒 Budget",      color:"#FCD34D", data:Array.from({length:60},()=>({x:+(-1+Math.random()).toFixed(2),y:+(-2.5+Math.random()).toFixed(2)}))},
+  {label:"🛍️ Occasional",  color:"#F9A8D4", data:Array.from({length:50},()=>({x:+(1+Math.random()).toFixed(2),y:+(-2+Math.random()).toFixed(2)}))},
+  {label:"⚠️ At-Risk",     color:"#FCA5A5", data:Array.from({length:40},()=>({x:+(0+Math.random()).toFixed(2),y:+(0+Math.random()).toFixed(2)}))},
+];
+new Chart(document.getElementById("scatterCanvas"),{type:"scatter",data:{datasets:sd2.map(g=>({label:g.label,data:g.data,backgroundColor:g.color+"aa",borderColor:g.color,borderWidth:1,pointRadius:5,pointHoverRadius:8}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9ca3af",font:{family:"JetBrains Mono",size:10}}}},scales:{x:{grid:{color:"#1a1d26"},ticks:{color:"#4b5563",font:{family:"JetBrains Mono",size:9}},title:{display:true,text:"PCA Component 1",color:"#4b5563"}},y:{grid:{color:"#1a1d26"},ticks:{color:"#4b5563",font:{family:"JetBrains Mono",size:9}},title:{display:true,text:"PCA Component 2",color:"#4b5563"}}}}});
+
+// ── RADAR ──
+const radarLabels=["Age","Income","Spend","Frequency","Loyalty","Avg Order"];
+const radarData=[
+  [53,77,70,75,84,80],[30,23,13,25,52,40],[51,23,6,20,41,30],
+  [65,47,20,10,60,50],[56,40,25,10,35,35]
+];
+new Chart(document.getElementById("radarCanvas"),{type:"radar",data:{labels:radarLabels,datasets:SEGMENTS.map((s,i)=>({label:s.icon+" "+s.name.split(" ")[0],data:radarData[i],borderColor:s.color,backgroundColor:s.color+"22",borderWidth:2,pointBackgroundColor:s.color,pointRadius:3}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9ca3af",font:{family:"JetBrains Mono",size:10}}}},scales:{r:{grid:{color:"#1a1d26"},angleLines:{color:"#1a1d26"},ticks:{color:"#4b5563",backdropColor:"transparent",font:{size:8}},pointLabels:{color:"#9ca3af",font:{family:"JetBrains Mono",size:10}}}}}});
+
+// ── SPEND BAR ──
+const spendLabels=["0-200","200-400","400-600","600-800","800-1k","1k-1.5k","1.5k+"];
+const spendDists=[[5,10,15,18,14,10,8],[60,35,15,7,2,1,0],[80,45,20,5,0,0,0],[10,20,30,20,12,5,3],[8,12,15,10,4,1,0]];
+new Chart(document.getElementById("spendCanvas"),{type:"bar",data:{labels:spendLabels,datasets:SEGMENTS.map((s,i)=>({label:s.icon+" "+s.name.split(" ")[0],data:spendDists[i],backgroundColor:s.color+"cc",borderColor:s.color,borderWidth:1,borderRadius:4}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#9ca3af",font:{family:"JetBrains Mono",size:10}}}},scales:{x:{stacked:true,grid:{color:"#1a1d26"},ticks:{color:"#4b5563",font:{family:"JetBrains Mono",size:9}}},y:{stacked:true,grid:{color:"#1a1d26"},ticks:{color:"#4b5563",font:{family:"JetBrains Mono",size:9}}}}}});
+
+// ── PIE ──
+new Chart(document.getElementById("pieCanvas"),{type:"doughnut",data:{labels:SEGMENTS.map(s=>s.icon+" "+s.name),datasets:[{data:SEGMENTS.map(s=>s.count),backgroundColor:SEGMENTS.map(s=>s.color+"dd"),borderColor:SEGMENTS.map(s=>s.color),borderWidth:2,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:"60%",plugins:{legend:{position:"right",labels:{color:"#9ca3af",font:{family:"JetBrains Mono",size:10},padding:12}}}}});
+
+// ── TABLE ──
+const maxS=Math.max(...SEGMENTS.map(s=>s.avg_spend));
+document.getElementById("featureTbody").innerHTML=SEGMENTS.map(s=>`
+  <tr>
+    <td style="color:${s.color};font-weight:700;">${s.icon} ${s.name}</td>
+    <td>${s.avg_age}</td>
+    <td>$${Math.round(s.avg_income/1000)}k</td>
+    <td>$${s.avg_spend.toLocaleString()}<div class="feat-bar" style="width:${(s.avg_spend/maxS*100).toFixed(0)}%;background:${s.color};"></div></td>
+    <td>${s.avg_frequency}×</td>
+    <td>${s.avg_recency} days</td>
+    <td>★ ${s.avg_loyalty}</td>
+  </tr>`).join("");
+
+// ── PREDICTOR ──
+const FIELDS=[
+  {k:"age",l:"Age",min:18,max:80,def:35},{k:"income",l:"Annual Income ($k)",min:10,max:200,def:60},
+  {k:"spend",l:"Total Spend ($)",min:0,max:2000,def:400},{k:"freq",l:"Purchase Freq",min:1,max:20,def:5},
+  {k:"recency",l:"Recency (days)",min:1,max:180,def:30},{k:"loyalty",l:"Loyalty Score",min:0,max:10,def:5},
+  {k:"order",l:"Avg Order ($)",min:10,max:500,def:100},
+];
+document.getElementById("predGrid").innerHTML=FIELDS.map(f=>`
+  <div class="input-group">
+    <label>${f.l}</label>
+    <input type="range" id="r_${f.k}" min="${f.min}" max="${f.max}" step="1" value="${f.def}"
+      oninput="document.getElementById('v_${f.k}').textContent=this.value">
+    <span class="range-val" id="v_${f.k}">${f.def}</span>
+  </div>`).join("");
+
+function predict() {
+  const age=+document.getElementById("r_age").value;
+  const income=+document.getElementById("r_income").value*1000;
+  const spend=+document.getElementById("r_spend").value;
+  const freq=+document.getElementById("r_freq").value;
+  const recency=+document.getElementById("r_recency").value;
+  const loyalty=+document.getElementById("r_loyalty").value;
+  // simple heuristic classifier
+  let seg;
+  if(spend>800 && loyalty>7 && freq>8) seg=SEGMENTS[0];
+  else if(age<30 && income<50000) seg=SEGMENTS[1];
+  else if(spend<250 && income<45000) seg=SEGMENTS[2];
+  else if(recency>45 && freq<4) seg=SEGMENTS[4];
+  else seg=SEGMENTS[3];
+  document.getElementById("predResult").className="pred-result show";
+  document.getElementById("predIcon").textContent=seg.icon;
+  document.getElementById("predName").textContent=seg.name;
+  document.getElementById("predName").style.color=seg.color;
+  document.getElementById("predInfo").textContent=`Segment size: ${seg.count} customers · Avg spend: $${seg.avg_spend.toLocaleString()} · Connect backend for ML-powered prediction`;
+}
+</script>
+</body>
+</html>

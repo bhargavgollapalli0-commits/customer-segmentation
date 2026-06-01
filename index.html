@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SegmentIQ — Customer Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #111318;
+    --surface2: #181b23;
+    --border: #232633;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #7C6EF5;
+    --accent2: #00D4AA;
+    --c0: #6EE7B7;
+    --c1: #93C5FD;
+    --c2: #FCD34D;
+    --c3: #F9A8D4;
+    --c4: #FCA5A5;
+    --font: 'Syne', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+
+  /* ── GRID NOISE BACKGROUND ── */
+  body::before{
+    content:'';position:fixed;inset:0;
+    background-image:
+      linear-gradient(rgba(124,110,245,.03) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(124,110,245,.03) 1px,transparent 1px);
+    background-size:40px 40px;pointer-events:none;z-index:0;
+  }
+
+  /* ── HEADER ── */
+  header{
+    position:sticky;top:0;z-index:100;
+    background:rgba(10,11,15,.85);backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+    padding:0 2rem;
+    display:flex;align-items:center;justify-content:space-between;height:60px;
+  }
+  .logo{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;}
+  .logo span{color:var(--accent);}
+  .badge{font-family:var(--mono);font-size:.7rem;background:rgba(124,110,245,.15);
+    color:var(--accent);padding:.25rem .6rem;border-radius:4px;border:1px solid rgba(124,110,245,.3);}
+  .status{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--muted);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);
+    box-shadow:0 0 8px var(--accent2);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* ── LAYOUT ── */
+  main{position:relative;z-index:1;padding:2rem;max-width:1600px;margin:0 auto;}
+
+  /* ── HERO ── */
+  .hero{margin-bottom:2.5rem;}
+  .hero h1{font-size:clamp(2rem,4vw,3.2rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;}
+  .hero h1 em{font-style:normal;color:var(--accent);}
+  .hero p{color:var(--muted);margin-top:.6rem;font-size:.95rem;max-width:500px;}
+
+  /* ── STATS ROW ── */
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:2rem;}
+  .stat-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:1.25rem 1.5rem;position:relative;overflow:hidden;
+    transition:border-color .2s,transform .2s;
+  }
+  .stat-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .stat-card::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(124,110,245,.06),transparent);pointer-events:none;
+  }
+  .stat-label{font-size:.72rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem;}
+  .stat-value{font-size:2rem;font-weight:800;letter-spacing:-.04em;}
+  .stat-sub{font-size:.75rem;color:var(--muted);margin-top:.2rem;}
+
+  /* ── SECTION TITLE ── */
+  .sec-title{font-size:.7rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;
+    letter-spacing:.12em;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;}
+  .sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  /* ── SEGMENT CARDS ── */
+  .seg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:2rem;}
+  .seg-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:1.25rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+  }
+  .seg-card:hover{transform:translateY(-3px);}
+  .seg-card .bar{position:absolute;left:0;top:0;width:3px;height:100%;border-radius:3px 0 0 3px;}
+  .seg-card .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;}
+  .seg-icon{font-size:1.6rem;}
+  .seg-pct{font-family:var(--mono);font-size:.8rem;color:var(--muted);}
+  .seg-name{font-size:1rem;font-weight:700;margin-bottom:.3rem;}
+  .seg-count{font-size:.8rem;color:var(--muted);font-family:var(--mono);}
+  .seg-metrics{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.8rem;}
+  .metric-pill{background:var(--surface2);border-radius:6px;padding:.3rem .6rem;font-size:.72rem;}
+  .metric-pill span{color:var(--muted);display:block;font-size:.65rem;font-family:var(--mono);}
+  .progress-bar{height:3px;background:var(--surface2);border-radius:2px;margin-top:.8rem;}
+  .progress-fill{height:100%;border-radius:2px;transition:width 1s ease;}
+
+  /* ── CHARTS GRID ── */
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;}
+  @media(max-width:900px){.charts-grid{grid-template-columns:1fr;}}
+  .chart-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;
+  }
+  .chart-card h3{font-size:.85rem;font-weight:600;margin-bottom:1rem;color:var(--text);}
+  .chart-wrap{position:relative;height:280px;}
+
+  /* ── SCATTER ── */
+  #scatterCanvas{width:100%!important;height:100%!important;}
+
+  /* ── RADAR ── */
+  .radar-wrap{height:280px;}
+
+  /* ── FEATURE TABLE ── */
+  .feature-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+  .feature-table th{
+    font-family:var(--mono);font-size:.68rem;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--muted);padding:.5rem 1rem;
+    text-align:left;border-bottom:1px solid var(--border);
+  }
+  .feature-table td{padding:.6rem 1rem;border-bottom:1px solid rgba(35,38,51,.6);}
+  .feature-table tr:hover td{background:var(--surface2);}
+  .feat-bar{height:6px;border-radius:3px;background:var(--accent);opacity:.7;transition:width .8s ease;}
+
+  /* ── PREDICTOR ── */
+  .predictor{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:1.5rem;margin-bottom:2rem;
+  }
+  .predictor h3{font-size:.85rem;font-weight:600;margin-bottom:1.2rem;}
+  .pred-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;}
+  .input-group{display:flex;flex-direction:column;gap:.4rem;}
+  .input-group label{font-size:.7rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .input-group input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    width:100%;height:4px;border-radius:2px;background:var(--border);outline:none;
+  }
+  .input-group input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--accent);cursor:pointer;transition:transform .15s;
+  }
+  .input-group input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3);}
+  .range-val{font-family:var(--mono);font-size:.8rem;color:var(--accent);}
+  .pred-btn{
+    background:var(--accent);color:#fff;border:none;padding:.75rem 2rem;
+    border-radius:8px;font-family:var(--font);font-weight:700;font-size:.9rem;
+    cursor:pointer;transition:opacity .2s,transform .15s;
+  }
+  .pred-btn:hover{opacity:.85;transform:translateY(-1px);}
+  .pred-result{
+    display:none;margin-top:1.2rem;
+    background:var(--surface2);border-radius:10px;padding:1rem 1.5rem;
+    border-left:3px solid var(--accent2);
+  }
+  .pred-result.show{display:flex;align-items:center;gap:1rem;}
+  .pred-seg-icon{font-size:2.5rem;}
+  .pred-seg-name{font-size:1.2rem;font-weight:700;}
+  .pred-seg-info{font-size:.8rem;color:var(--muted);margin-top:.2rem;font-family:var(--mono);}
+
+  /* ── LOADING ── */
+  .loader{
+    display:flex;align-items:center;justify-content:center;
+    height:200px;color:var(--muted);font-family:var(--mono);font-size:.8rem;
+    gap:.5rem;
+  }
+  .spinner{width:16px;height:16px;border:2px solid var(--border);
+    border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── TOOLTIP ── */
+  .tooltip{
+    position:fixed;pointer-events:none;z-index:999;
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:8px;padding:.6rem .9rem;font-size:.78rem;
+    display:none;max-width:200px;
+  }
+
+  /* ── FOOTER ── */
+  footer{
+    text-align:center;padding:2rem;color:var(--muted);
+    font-size:.75rem;font-family:var(--mono);border-top:1px solid var(--border);
+    margin-top:2rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Segment<span>IQ</span></div>
+  <div class="badge">K-Means · PCA · scikit-learn</div>
+  <div class="status"><div class="dot"></div> Live Analysis</div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Customer <em>Intelligence</em><br>& Segmentation</h1>
+    <p>Behavior-driven clustering powered by machine learning. Discover patterns, act on insights.</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="sec-title">Overview</div>
+  <div class="stats-row" id="statsRow">
+    <div class="loader"><div class="spinner"></div> Loading…</div>
+  </div>
+
+  <!-- SEGMENTS -->
+  <div class="sec-title">Identified Segments</div>
+  <div class="seg-grid" id="segGrid">
+    <div class="loader"><div class="spinner"></div> Clustering…</div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="sec-title">Visual Analysis</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>🔵 PCA Scatter — Cluster Map</h3>
+      <div class="chart-wrap"><canvas id="scatterCanvas"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>🕸️ Feature Radar by Segment</h3>
+      <div class="chart-wrap"><canvas id="radarCanvas"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>📊 Spend Distribution</h3>
+      <div class="chart-wrap"><canvas id="spendCanvas"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>🥧 Segment Share</h3>
+      <div class="chart-wrap"><canvas id="pieCanvas"></canvas></div>
+    </div>
+  </div>
+
+  <!-- FEATURE TABLE -->
+  <div class="sec-title">Segment Feature Averages</div>
+  <div class="chart-card" style="margin-bottom:2rem;overflow-x:auto;">
+    <table class="feature-table" id="featureTable">
+      <thead>
+        <tr>
+          <th>Segment</th>
+          <th>Age</th>
+          <th>Income</th>
+          <th>Total Spend</th>
+          <th>Frequency</th>
+          <th>Recency (days)</th>
+          <th>Loyalty</th>
+        </tr>
+      </thead>
+      <tbody id="featureTbody"></tbody>
+    </table>
+  </div>
+
+  <!-- PREDICTOR -->
+  <div class="sec-title">Predict Customer Segment</div>
+  <div class="predictor">
+    <h3>🎯 Enter Customer Details</h3>
+    <div class="pred-grid" id="predGrid"></div>
+    <button class="pred-btn" onclick="predictSegment()">Predict Segment →</button>
+    <div class="pred-result" id="predResult">
+      <div class="pred-seg-icon" id="predIcon"></div>
+      <div>
+        <div class="pred-seg-name" id="predName"></div>
+        <div class="pred-seg-info" id="predInfo"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>SegmentIQ · Built with Python / scikit-learn · KMeans Clustering · PCA Dimensionality Reduction</footer>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const API = "http://127.0.0.1:5000";
+
+// ── PREDICTORS CONFIG ──
+const PRED_FIELDS = [
+  {key:"age",             label:"Age",               min:18, max:80,  step:1,  def:35},
+  {key:"annual_income",   label:"Annual Income ($)",  min:10000, max:200000, step:1000, def:60000},
+  {key:"total_spend",     label:"Total Spend ($)",    min:0, max:2000, step:50, def:400},
+  {key:"purchase_frequency", label:"Purchase Freq",   min:1, max:20,  step:1,  def:5},
+  {key:"days_since_last_purchase", label:"Recency (days)", min:1, max:180, step:1, def:30},
+  {key:"loyalty_score",   label:"Loyalty Score",      min:0, max:10,  step:.1, def:5},
+  {key:"avg_order_value", label:"Avg Order ($)",       min:10, max:500, step:10, def:100},
+];
+
+// ── BUILD PREDICTOR SLIDERS ──
+const pg = document.getElementById("predGrid");
+PRED_FIELDS.forEach(f => {
+  const div = document.createElement("div");
+  div.className = "input-group";
+  div.innerHTML = `
+    <label>${f.label}</label>
+    <input type="range" id="r_${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.def}"
+      oninput="document.getElementById('v_${f.key}').textContent=this.value">
+    <span class="range-val" id="v_${f.key}">${f.def}</span>`;
+  pg.appendChild(div);
+});
+
+// ── FETCH HELPERS ──
+async function getJSON(url) {
+  const r = await fetch(url);
+  return r.json();
+}
+
+// ── INIT ──
+async function init() {
+  const [overview, scatter, features, spend] = await Promise.all([
+    getJSON(`${API}/api/overview`),
+    getJSON(`${API}/api/scatter`),
+    getJSON(`${API}/api/features`),
+    getJSON(`${API}/api/spend_distribution`),
+  ]);
+  renderStats(overview);
+  renderSegCards(overview);
+  renderScatter(scatter);
+  renderRadar(features);
+  renderSpend(spend);
+  renderPie(overview);
+  renderTable(features);
+}
+
+// ── STATS ──
+function renderStats(data) {
+  const row = document.getElementById("statsRow");
+  const segs = data.segments;
+  const topSeg = segs.reduce((a,b) => a.count > b.count ? a : b);
+  const avgSpend = Math.round(segs.reduce((s,g) => s + g.avg_spend * g.count, 0) / data.total_customers);
+  const cards = [
+    {label:"Total Customers", value: data.total_customers.toLocaleString(), sub:"Analyzed"},
+    {label:"Segments Found",  value: segs.length, sub:"K-Means clusters"},
+    {label:"Avg Total Spend", value: `$${avgSpend.toLocaleString()}`, sub:"Per customer"},
+    {label:"Largest Segment", value: topSeg.name.split(" ")[0], sub: `${topSeg.pct}% of base`},
+  ];
+  row.innerHTML = cards.map(c => `
+    <div class="stat-card">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value}</div>
+      <div class="stat-sub">${c.sub}</div>
+    </div>`).join("");
+}
+
+// ── SEGMENT CARDS ──
+function renderSegCards(data) {
+  const grid = document.getElementById("segGrid");
+  grid.innerHTML = data.segments.map(s => `
+    <div class="seg-card" style="border-color:${s.color}22;">
+      <div class="bar" style="background:${s.color}"></div>
+      <div class="top">
+        <div class="seg-icon">${s.icon}</div>
+        <div class="seg-pct">${s.pct}%</div>
+      </div>
+      <div class="seg-name">${s.name}</div>
+      <div class="seg-count">${s.count.toLocaleString()} customers</div>
+      <div class="seg-metrics">
+        <div class="metric-pill">$${s.avg_spend.toLocaleString()} <span>avg spend</span></div>
+        <div class="metric-pill">${s.avg_frequency}× <span>frequency</span></div>
+        <div class="metric-pill">${s.avg_age}y <span>avg age</span></div>
+        <div class="metric-pill">★ ${s.avg_loyalty} <span>loyalty</span></div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${s.pct}%;background:${s.color};"></div>
+      </div>
+    </div>`).join("");
+}
+
+// ── SCATTER ──
+function renderScatter(points) {
+  const groups = {};
+  points.forEach(p => {
+    if(!groups[p.cluster]) groups[p.cluster] = {label:p.name, color:p.color, data:[]};
+    groups[p.cluster].data.push({x:p.x, y:p.y, spend:p.spend, age:p.age});
+  });
+  new Chart(document.getElementById("scatterCanvas"), {
+    type:"scatter",
+    data:{
+      datasets: Object.values(groups).map(g => ({
+        label: g.label,
+        data: g.data,
+        backgroundColor: g.color + "aa",
+        borderColor: g.color,
+        borderWidth: 1,
+        pointRadius: 5,
+        pointHoverRadius: 8,
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:"#9ca3af", font:{family:"JetBrains Mono", size:10}}},
+        tooltip:{
+          callbacks:{
+            label: ctx => `${ctx.dataset.label} · $${ctx.raw.spend} spend · age ${ctx.raw.age}`
+          }
+        }
+      },
+      scales:{
+        x:{grid:{color:"#1a1d26"}, ticks:{color:"#4b5563", font:{family:"JetBrains Mono",size:9}}, title:{display:true, text:"PCA Component 1", color:"#4b5563"}},
+        y:{grid:{color:"#1a1d26"}, ticks:{color:"#4b5563", font:{family:"JetBrains Mono",size:9}}, title:{display:true, text:"PCA Component 2", color:"#4b5563"}},
+      }
+    }
+  });
+}
+
+// ── RADAR ──
+function renderRadar(features) {
+  const labels = ["Age","Income","Spend","Frequency","Loyalty","Avg Order"];
+  const keys   = ["age","annual_income","total_spend","purchase_frequency","loyalty_score","avg_order_value"];
+  const normalize = (val, key) => {
+    const maxes = {age:80, annual_income:150000, total_spend:2000, purchase_frequency:20, loyalty_score:10, avg_order_value:500};
+    return Math.min(100, (val / maxes[key]) * 100);
+  };
+  new Chart(document.getElementById("radarCanvas"), {
+    type:"radar",
+    data:{
+      labels,
+      datasets: Object.values(features).map(f => ({
+        label: f.name,
+        data: keys.map(k => normalize(f.means[k], k)),
+        borderColor: f.color,
+        backgroundColor: f.color + "22",
+        borderWidth: 2,
+        pointBackgroundColor: f.color,
+        pointRadius: 3,
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:"#9ca3af", font:{family:"JetBrains Mono",size:10}}}},
+      scales:{r:{
+        grid:{color:"#1a1d26"}, angleLines:{color:"#1a1d26"},
+        ticks:{color:"#4b5563", backdropColor:"transparent", font:{size:8}},
+        pointLabels:{color:"#9ca3af", font:{family:"JetBrains Mono",size:10}},
+      }}
+    }
+  });
+}
+
+// ── SPEND BAR ──
+function renderSpend(spend) {
+  const labels = spend["0"].labels;
+  new Chart(document.getElementById("spendCanvas"), {
+    type:"bar",
+    data:{
+      labels,
+      datasets: Object.values(spend).map(s => ({
+        label: s.name,
+        data: s.distribution,
+        backgroundColor: s.color + "cc",
+        borderColor: s.color,
+        borderWidth: 1,
+        borderRadius: 4,
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:"#9ca3af", font:{family:"JetBrains Mono",size:10}}}},
+      scales:{
+        x:{stacked:true, grid:{color:"#1a1d26"}, ticks:{color:"#4b5563",font:{family:"JetBrains Mono",size:9}}},
+        y:{stacked:true, grid:{color:"#1a1d26"}, ticks:{color:"#4b5563",font:{family:"JetBrains Mono",size:9}}},
+      }
+    }
+  });
+}
+
+// ── PIE ──
+function renderPie(data) {
+  new Chart(document.getElementById("pieCanvas"), {
+    type:"doughnut",
+    data:{
+      labels: data.segments.map(s => `${s.icon} ${s.name}`),
+      datasets:[{
+        data: data.segments.map(s => s.count),
+        backgroundColor: data.segments.map(s => s.color + "dd"),
+        borderColor: data.segments.map(s => s.color),
+        borderWidth: 2,
+        hoverOffset: 8,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      cutout:"60%",
+      plugins:{
+        legend:{position:"right", labels:{color:"#9ca3af", font:{family:"JetBrains Mono",size:10}, padding:12}},
+        tooltip:{callbacks:{label: ctx => ` ${ctx.label}: ${ctx.parsed} customers`}}
+      }
+    }
+  });
+}
+
+// ── FEATURE TABLE ──
+function renderTable(features) {
+  const tbody = document.getElementById("featureTbody");
+  const maxSpend = Math.max(...Object.values(features).map(f => f.means.total_spend));
+  tbody.innerHTML = Object.values(features).map(f => `
+    <tr>
+      <td style="color:${f.color};font-weight:700;">${f.name}</td>
+      <td>${Math.round(f.means.age)}</td>
+      <td>$${Math.round(f.means.annual_income/1000)}k</td>
+      <td>
+        $${Math.round(f.means.total_spend).toLocaleString()}
+        <div class="feat-bar" style="width:${(f.means.total_spend/maxSpend*100).toFixed(0)}%;background:${f.color};"></div>
+      </td>
+      <td>${f.means.purchase_frequency.toFixed(1)}×</td>
+      <td>${Math.round(f.means.days_since_last_purchase)} days</td>
+      <td>★ ${f.means.loyalty_score.toFixed(1)}</td>
+    </tr>`).join("");
+}
+
+// ── PREDICT ──
+async function predictSegment() {
+  const body = {};
+  PRED_FIELDS.forEach(f => body[f.key] = parseFloat(document.getElementById(`r_${f.key}`).value));
+  try {
+    const res = await fetch(`${API}/api/predict`, {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+    });
+    const data = await res.json();
+    document.getElementById("predResult").className = "pred-result show";
+    document.getElementById("predIcon").textContent = data.icon;
+    document.getElementById("predName").textContent = data.name;
+    document.getElementById("predName").style.color = data.color;
+    document.getElementById("predInfo").textContent =
+      `Segment size: ${data.segment_size} customers · Avg spend: $${data.avg_spend.toLocaleString()}`;
+  } catch(e) {
+    alert("⚠️ Could not connect to backend. Make sure app.py is running on port 5000.");
+  }
+}
+
+// ── START ──
+init().catch(err => {
+  console.error(err);
+  document.getElementById("statsRow").innerHTML =
+    `<div style="color:#FCA5A5;font-family:var(--mono);font-size:.85rem;padding:1rem;">
+      ⚠️ Backend not running. Start it with: <strong>python app.py</strong>
+    </div>`;
+});
+</script>
+</body>
+</html>
